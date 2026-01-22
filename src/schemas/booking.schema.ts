@@ -6,7 +6,7 @@ export const BookingSchema = z.object({
     .min(3, 'Name must be at least 3 characters')
     .max(100, 'Name is too long'),
 
-  email: z.email({ message: 'Invalid email address' }),
+  email: z.string().email({ message: 'Invalid email address' }),
 
   phone: z.string()
     .min(10, 'Phone number must be at least 10 digits')
