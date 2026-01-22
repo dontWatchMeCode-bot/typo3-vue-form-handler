@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hotel Booking System - Demo</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        background-color: #f3f4f6;
+      }
+      
+      .demo-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem 1rem;
+        text-align: center;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+      
+      .demo-header h1 {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+      }
+      
+      .demo-header p {
+        font-size: 1rem;
+        opacity: 0.9;
+      }
+      
+      .demo-content {
+        max-width: 1200px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      
+      .demo-info {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+      
+      .demo-info h2 {
+        color: #111827;
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+        font-weight: 600;
+      }
+      
+      .demo-info p {
+        color: #374151;
+        line-height: 1.6;
+        margin-bottom: 0.75rem;
+      }
+      
+      .demo-info code {
+        background: #1f2937;
+        color: #fbbf24;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        font-family: 'Courier New', monospace;
+        font-size: 0.875rem;
+      }
+      
+      .demo-info pre {
+        background: #111827;
+        color: #f9fafb;
+        padding: 1rem;
+        border-radius: 0.375rem;
+        overflow-x: auto;
+        margin-top: 0.5rem;
+        border: 1px solid #374151;
+      }
+      
+      .demo-info ul {
+        margin-left: 1.5rem;
+        margin-top: 0.5rem;
+      }
+      
+      .demo-info li {
+        margin-bottom: 0.5rem;
+      }
+      
+      /* Accordion styles */
+      .accordion {
+        background: white;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+      
+      .accordion-header {
+        width: 100%;
+        padding: 1rem 1.5rem;
+        background: white;
+        border: none;
+        text-align: left;
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #111827;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: background-color 0.2s;
+      }
+      
+      .accordion-header:hover {
+        background: #f9fafb;
+      }
+      
+      .accordion-header::after {
+        content: '+';
+        font-size: 1.5rem;
+        font-weight: 400;
+        color: #6b7280;
+      }
+      
+      .accordion-item.open .accordion-header::after {
+        content: '−';
+      }
+      
+      .accordion-content {
+        display: none;
+        padding: 0 1.5rem 1.5rem;
+      }
+      
+      .accordion-item.open .accordion-content {
+        display: block;
+      }
+      
+      .accordion-content ul {
+        margin-left: 1.5rem;
+        margin-top: 0.5rem;
+      }
+      
+      .accordion-content li {
+        margin-bottom: 0.5rem;
+      }
+      
+      .accordion-content p {
+        color: #374151;
+        line-height: 1.6;
+        margin-bottom: 0.75rem;
+      }
+      
+      .accordion-content pre {
+        background: #111827;
+        color: #f9fafb;
+        padding: 1rem;
+        border-radius: 0.375rem;
+        overflow-x: auto;
+        margin-top: 0.5rem;
+        border: 1px solid #374151;
+      }
+      
+      .accordion-content code {
+        background: #1f2937;
+        color: #fbbf24;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        font-family: 'Courier New', monospace;
+        font-size: 0.875rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-header">
+      <h1>Hotel Booking System</h1>
+      <p>Modular Vue 3 Form with TYPO3 Integration</p>
+    </div>
+
+    <div class="demo-content">
+      <div class="accordion">
+        <div class="accordion-item">
+          <button class="accordion-header" type="button">TYPO3 Integration Instructions</button>
+          <div class="accordion-content">
+            <p>To embed this booking form in your TYPO3 site, use the following HTML structure:</p>
+            <pre><code>&lt;div 
+  data-vue-component="BookingPage" 
+  data-api-endpoint="/api/v1/booking"
+  data-storage-key="hotel_booking_v1"
+&gt;&lt;/div&gt;</code></pre>
+            
+            <h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">Features:</h3>
+            <ul>
+              <li><strong>Lazy Loading:</strong> Component code only loads when the element exists on the page</li>
+              <li><strong>Form Persistence:</strong> Data is automatically saved to localStorage and restored on refresh</li>
+              <li><strong>Conditional Validation:</strong> VAT ID field appears and becomes required for business bookings</li>
+              <li><strong>Dynamic Form Steps:</strong> Selecting "Suite" room type adds a premium services step with breakfast, welcome drinks, and minibar options</li>
+              <li><strong>Backend Integration:</strong> Handles 422 errors from API and maps them to form fields</li>
+              <li><strong>API Validation:</strong> Server-side validation errors are displayed inline on form fields</li>
+              <li><strong>VAT ID Validation:</strong> Custom async validation for VAT ID with format and registry checks</li>
+            </ul>
+
+            <h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">Todos:</h3>
+            <ul>
+              <li><strong>CSRF Protection:</strong> Add CSRF tokens to API requests</li>
+              <li><strong>Accessibility:</strong> ARIA attributes for screen readers and keyboard navigation</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- TYPO3-style embedding example -->
+      <div 
+        data-vue-component="BookingPage" 
+        data-api-endpoint="https://api.example.com/api/v1/booking"
+        data-storage-key="hotel_booking_demo"
+      ></div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+    <script>
+      document.querySelectorAll('.accordion-header').forEach(button => {
+        button.addEventListener('click', () => {
+          const item = button.parentElement;
+          item.classList.toggle('open');
+        });
+      });
+    </script>
+  </body>
+</html>

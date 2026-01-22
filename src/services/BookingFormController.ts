@@ -1,0 +1,286 @@
+import { computed, ref, watch, type Ref, type ComputedRef, type WatchStopHandle } from 'vue'
+import { useForm, type GenericObject } from 'vee-validate'
+import { toTypedSchema } from '@vee-validate/zod'
+import { BookingSchema, type BookingFormValues } from '@/schemas/booking.schema'
+import { MultiStepFormService, type FormStep } from './MultiStepFormService'
+import { FormPersistenceService } from './FormPersistenceService'
+import type { ApiErrorResponse } from '@/types'
+
+export interface SelectOption {
+  value: string
+  label: string
+}
+
+// vee-validate makes all fields optional in its internal type
+type FormValues = Partial<BookingFormValues>
+
+const SUCCESS_RESET_DELAY_MS = 3000
+
+export class BookingFormController {
+  // Form state from vee-validate
+  readonly values: FormValues
+  private readonly setErrors: (errors: Record<string, string>) => void
+  private readonly resetForm: () => void
+  private readonly _handleSubmit: ReturnType<typeof useForm>['handleSubmit']
+
+  // Services
+  readonly stepper: MultiStepFormService
+  private readonly persistence: FormPersistenceService<GenericObject>
+
+  // UI state
+  readonly isSubmitting = ref(false)
+  readonly submitSuccess = ref(false)
+  readonly submitError: Ref<string | null> = ref(null)
+  readonly validationError: Ref<string | null> = ref(null)
+
+  // Computed
+  readonly isSuite: ComputedRef<boolean>
+
+  // Config
+  private readonly apiEndpoint: string
+
+  // Cleanup handles
+  private readonly stopWatchers: WatchStopHandle[] = []
+  private successTimeout: ReturnType<typeof setTimeout> | null = null
+
+  // Memoized submit handler (created once)
+  readonly onSubmit: ReturnType<ReturnType<typeof useForm>['handleSubmit']>
+
+  // Static options
+  static readonly userTypes: SelectOption[] = [
+    { value: 'private', label: 'Private' },
+    { value: 'business', label: 'Business' }
+  ]
+
+  static readonly roomTypes: SelectOption[] = [
+    { value: 'standard', label: 'Standard Room' },
+    { value: 'deluxe', label: 'Deluxe Room' },
+    { value: 'suite', label: 'Suite' },
+    { value: 'family', label: 'Family Room' }
+  ]
+
+  static readonly breakfastTypes: SelectOption[] = [
+    { value: 'continental', label: 'Continental Breakfast' },
+    { value: 'american', label: 'American Breakfast' },
+    { value: 'buffet', label: 'Buffet Breakfast' }
+  ]
+
+  constructor(apiEndpoint: string, storageKey: string) {
+    this.apiEndpoint = apiEndpoint
+
+    // Initialize vee-validate form
+    const { values, handleSubmit, setErrors, resetForm, setValues } = useForm({
+      validationSchema: toTypedSchema(BookingSchema),
+      initialValues: {
+        name: '',
+        email: '',
+        phone: '',
+        userType: 'private' as const,
+        vatId: '',
+        checkInDate: '',
+        checkOutDate: '',
+        guests: 1,
+        roomType: '',
+        wantBreakfast: false,
+        breakfastType: '',
+        wantWelcomeDrinks: false,
+        minibarPreferences: '',
+        specialRequests: ''
+      }
+    })
+
+    this.values = values
+    this.setErrors = setErrors
+    this.resetForm = resetForm
+    this._handleSubmit = handleSubmit
+
+    // Computed values
+    this.isSuite = computed(() => values.roomType === 'suite')
+
+    // Dynamic steps
+    const formSteps = computed<FormStep[]>(() => {
+      const steps: FormStep[] = [
+        { id: 'personal', title: 'Personal Info', fields: ['name', 'email', 'phone', 'userType', 'vatId'] },
+        { id: 'booking', title: 'Booking Details', fields: ['checkInDate', 'checkOutDate', 'guests', 'roomType'] }
+      ]
+      if (this.isSuite.value) {
+        steps.push({ id: 'suite', title: 'Suite Services', fields: ['wantBreakfast', 'breakfastType', 'wantWelcomeDrinks', 'minibarPreferences'] })
+      }
+      steps.push({ id: 'preferences', title: 'Preferences', fields: ['specialRequests'] })
+      return steps
+    })
+
+    // Initialize services
+    this.stepper = new MultiStepFormService(formSteps)
+    this.persistence = new FormPersistenceService(storageKey, () => values, setValues)
+    this.persistence.setupAutoSync()
+
+    // Reset completed steps when suite selection changes
+    this.stopWatchers.push(
+      watch(this.isSuite, () => {
+        this.stepper.completedSteps.value = []
+        this.stepper.clampIndex()
+      })
+    )
+
+    // Create memoized submit handler once
+    this.onSubmit = this._handleSubmit(async (formValues) => {
+      await this.submitForm(formValues)
+    })
+  }
+
+  private async submitForm(formValues: GenericObject): Promise<void> {
+    // Clear any pending success timeout
+    if (this.successTimeout) {
+      clearTimeout(this.successTimeout)
+      this.successTimeout = null
+    }
+
+    this.isSubmitting.value = true
+    this.submitError.value = null
+
+    try {
+      const response = await fetch(this.apiEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formValues)
+      })
+
+      if (!response.ok) {
+        if (response.status === 422) {
+          await this.handleValidationError(response)
+          return
+        }
+        throw new Error(`Server error: ${response.status}`)
+      }
+
+      this.submitSuccess.value = true
+      this.persistence.clear()
+
+      this.successTimeout = setTimeout(() => {
+        this.resetForm()
+        this.stepper.reset()
+        this.submitSuccess.value = false
+        this.successTimeout = null
+      }, SUCCESS_RESET_DELAY_MS)
+
+    } catch (error) {
+      this.submitError.value = this.getErrorMessage(error)
+    } finally {
+      this.isSubmitting.value = false
+    }
+  }
+
+  private async handleValidationError(response: Response): Promise<void> {
+    try {
+      const data: unknown = await response.json()
+
+      // Defensive check for expected shape
+      if (
+        typeof data === 'object' &&
+        data !== null &&
+        'errors' in data &&
+        Array.isArray((data as ApiErrorResponse).errors)
+      ) {
+        const apiError = data as ApiErrorResponse
+        const errors: Record<string, string> = {}
+        apiError.errors.forEach(e => {
+          if (e.field && e.message) {
+            errors[e.field] = e.message
+          }
+        })
+        this.setErrors(errors)
+        this.submitError.value = apiError.message || 'Please fix the errors and try again'
+      } else {
+        this.submitError.value = 'Server returned invalid error response'
+      }
+    } catch {
+      this.submitError.value = 'Server returned invalid error response'
+    }
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      return 'Network error. Please check your connection.'
+    }
+    if (error instanceof Error) {
+      return error.message
+    }
+    return 'An unexpected error occurred'
+  }
+
+  validateCurrentStep(): boolean {
+    const step = this.stepper.currentStep.value
+    if (!step) return false
+
+    this.validationError.value = null
+    this.setErrors({})
+
+    const fieldsToValidate = step.fields.filter(field => {
+      if (field === 'vatId' && this.values.userType !== 'business') return false
+      if (field === 'breakfastType' && !this.values.wantBreakfast) return false
+      return true
+    })
+
+    const result = BookingSchema.safeParse(this.values)
+    if (result.success) return true
+
+    const errors: Record<string, string> = {}
+    for (const issue of result.error.issues) {
+      const field = issue.path[0]
+      if (typeof field === 'string' && fieldsToValidate.includes(field) && !errors[field]) {
+        errors[field] = issue.message
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      this.setErrors(errors)
+      this.validationError.value = 'Please fill in all required fields correctly.'
+      return false
+    }
+    return true
+  }
+
+  handleNext(): void {
+    if (this.validateCurrentStep()) {
+      this.validationError.value = null
+      this.stepper.next()
+    }
+  }
+
+  handlePrevious(): void {
+    this.validationError.value = null
+    this.stepper.previous()
+  }
+
+  handleTabClick(index: number): void {
+    if (index < this.stepper.currentIndex.value) {
+      this.stepper.invalidateFrom(index)
+      this.stepper.goTo(index)
+    } else if (index > this.stepper.currentIndex.value && this.validateCurrentStep()) {
+      this.stepper.markCompleted(this.stepper.currentIndex.value)
+      this.stepper.goTo(index)
+    }
+  }
+
+  getRoomTypeLabel(value: string): string {
+    return BookingFormController.roomTypes.find(r => r.value === value)?.label || '—'
+  }
+
+  getBreakfastTypeLabel(value: string): string {
+    return BookingFormController.breakfastTypes.find(b => b.value === value)?.label || 'Yes'
+  }
+
+  /** Clean up watchers and timers - call on component unmount */
+  dispose(): void {
+    this.stopWatchers.forEach(stop => stop())
+    this.stopWatchers.length = 0
+
+    if (this.successTimeout) {
+      clearTimeout(this.successTimeout)
+      this.successTimeout = null
+    }
+
+    this.persistence.dispose()
+  }
+}

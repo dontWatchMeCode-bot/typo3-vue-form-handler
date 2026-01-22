@@ -1,0 +1,74 @@
+import { watch, onMounted, type WatchStopHandle } from 'vue'
+
+const DEBOUNCE_MS = 500
+
+export class FormPersistenceService<T extends Record<string, unknown>> {
+  private readonly storageKey: string
+  private readonly getValues: () => T
+  private readonly setValues: (values: Partial<T>) => void
+  private debounceTimer: ReturnType<typeof setTimeout> | null = null
+  private stopWatch: WatchStopHandle | null = null
+
+  constructor(
+    storageKey: string,
+    getValues: () => T,
+    setValues: (values: Partial<T>) => void
+  ) {
+    this.storageKey = storageKey
+    this.getValues = getValues
+    this.setValues = setValues
+  }
+
+  save(): void {
+    if (this.debounceTimer) clearTimeout(this.debounceTimer)
+    this.debounceTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(this.storageKey, JSON.stringify(this.getValues()))
+      } catch (e) {
+        console.error('[FormPersistence] Save failed:', e)
+      }
+    }, DEBOUNCE_MS)
+  }
+
+  load(): void {
+    try {
+      const stored = localStorage.getItem(this.storageKey)
+      if (!stored) return
+
+      const parsed: unknown = JSON.parse(stored)
+
+      // Validate parsed data is an object
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+        this.setValues(parsed as Partial<T>)
+      } else {
+        console.warn('[FormPersistence] Invalid stored data, clearing')
+        this.clear()
+      }
+    } catch (e) {
+      console.error('[FormPersistence] Load failed:', e)
+      this.clear() // Clear corrupted data
+    }
+  }
+
+  clear(): void {
+    localStorage.removeItem(this.storageKey)
+  }
+
+  /** Sets up auto-save on changes and auto-load on mount */
+  setupAutoSync(): void {
+    this.stopWatch = watch(this.getValues, () => this.save(), { deep: true })
+    onMounted(() => this.load())
+  }
+
+  /** Clean up watchers and timers */
+  dispose(): void {
+    if (this.stopWatch) {
+      this.stopWatch()
+      this.stopWatch = null
+    }
+    if (this.debounceTimer) {
+      clearTimeout(this.debounceTimer)
+      this.debounceTimer = null
+    }
+  }
+}
