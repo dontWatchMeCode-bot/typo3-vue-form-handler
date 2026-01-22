@@ -16,7 +16,7 @@ export const BookingSchema = z.object({
     message: 'Please select a user type'
   }),
 
-  vatId: z.string().optional(),
+  vatId: z.string(),
 
   checkInDate: z.string()
     .min(1, 'Check-in date is required')
@@ -60,7 +60,7 @@ export const BookingSchema = z.object({
       // VAT ID is mandatory for business users
       if (!vatValue) {
         ctx.addIssue({
-          code: 'custom',
+          code: z.ZodIssueCode.custom,
           path: ['vatId'],
           message: 'VAT ID is required for business bookings'
         })
@@ -69,7 +69,7 @@ export const BookingSchema = z.object({
         const vatRegex = /^[A-Z]{2}[0-9A-Z]{2,13}$/
         if (!vatRegex.test(vatValue)) {
           ctx.addIssue({
-            code: 'custom',
+            code: z.ZodIssueCode.custom,
             path: ['vatId'],
             message: 'VAT ID must be in format: DE123456789 (country code + number)'
           })
@@ -84,7 +84,7 @@ export const BookingSchema = z.object({
 
       if (checkOut <= checkIn) {
         ctx.addIssue({
-          code: 'custom',
+          code: z.ZodIssueCode.custom,
           path: ['checkOutDate'],
           message: 'Check-out date must be after check-in date'
         })
