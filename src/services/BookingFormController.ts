@@ -115,10 +115,21 @@ export class BookingFormController {
     this.persistence = new FormPersistenceService(storageKey, () => values, setValues)
     this.persistence.setupAutoSync()
 
-    // Reset completed steps when suite selection changes
+    // Remap completed steps when suite selection changes to preserve progress
     this.stopWatchers.push(
-      watch(this.isSuite, () => {
-        this.stepper.completedSteps.value = []
+      watch(this.isSuite, (isNowSuite, wasSuite) => {
+        if (wasSuite === isNowSuite) return
+
+        const completed = this.stepper.completedSteps.value
+        let newCompleted: number[]
+
+        if (isNowSuite) {
+          newCompleted = completed.map(i => i >= 2 ? i + 1 : i)
+        } else {
+          newCompleted = completed.filter(i => i !== 2).map(i => i > 2 ? i - 1 : i)
+        }
+
+        this.stepper.completedSteps.value = newCompleted
         this.stepper.clampIndex()
       })
     )
