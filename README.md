@@ -147,6 +147,29 @@ Use data-attributes to mount components:
 - **Guests**: 1-20 guests
 - **Dates**: Check-in must be today or later
 
+### Zod Gotcha: Type Errors Block Refinements
+
+When using Zod's `.refine()` or `.superRefine()` for cross-field validation, be aware that **type errors in any field will prevent refinements from running**. This is especially problematic in multi-step forms.
+
+**Example:** If `guests` expects a number but receives a string (common with HTML inputs), your VAT ID conditional validation won't run:
+
+```typescript
+// This refinement WON'T RUN if guests is "1" instead of 1
+z.object({
+  guests: z.number(),           // Type error: "1" is not a number
+  userType: z.enum(['private', 'business']),
+  vatId: z.string()
+}).refine(
+  (data) => data.userType !== 'business' || data.vatId.length > 0,
+  { message: 'VAT ID required for business', path: ['vatId'] }
+)
+
+// Solution: Use z.coerce.number() for form inputs
+guests: z.coerce.number()       // "1" → 1, refinements now run
+```
+
+**Best practice for multi-step forms:** Use per-step schemas that only validate fields in that step, avoiding type errors from fields in other steps.
+
 ## API Integration
 
 ### Expected Request Format
@@ -245,6 +268,44 @@ const componentRegistry: ComponentRegistry = {
 ```html
 <div data-vue-component="ContactPage"></div>
 ```
+
+## Accessibility
+
+The form includes full ARIA support:
+
+- **Tab Panels**: Proper `role="tablist"`, `role="tab"`, and `role="tabpanel"` structure
+- **Keyboard Navigation**: Arrow keys to move between tabs, Enter/Space to activate
+- **Screen Reader Announcements**: Step completion status announced
+- **Focus Management**: Logical focus order throughout the form
+
+## Build Configuration
+
+### Vue Externalized
+
+Vue is **not bundled** with the library to avoid duplicate Vue instances when the host page already includes Vue. The TYPO3 site must provide Vue 3 globally or as a separate module.
+
+If you need a self-contained bundle with Vue included, modify `vite.config.ts`:
+
+```typescript
+rollupOptions: {
+  // Remove or comment out:
+  // external: ['vue'],
+}
+```
+
+## Security Considerations
+
+### Todos
+
+- **CSRF Protection**: Add CSRF tokens to API requests for production use
+
+### localStorage Security
+
+Form data (name, email, phone, VAT ID) is persisted to localStorage **without encryption**. For production use, consider:
+
+- Encrypting sensitive data before storage
+- Using session storage with shorter TTL
+- Implementing a server-side session approach for sensitive data
 
 ## Browser Support
 
