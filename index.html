@@ -93,10 +93,6 @@
       /* README markdown styles */
       .readme-container {
         background: white;
-        padding: 2rem;
-        border-radius: 0.5rem;
-        margin-bottom: 2rem;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
       }
 
       .readme-container h1 {
@@ -207,6 +203,61 @@
         color: #6b7280;
         font-style: italic;
       }
+
+      /* Accordion styles */
+      .accordion {
+        background: white;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+
+      .accordion-header {
+        width: 100%;
+        padding: 1rem 1.5rem;
+        background: white;
+        border: none;
+        text-align: left;
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #111827;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: background-color 0.2s;
+      }
+
+      .accordion-header:hover {
+        background: #f9fafb;
+      }
+
+      .accordion-header::after {
+        content: '+';
+        font-size: 1.5rem;
+        font-weight: 400;
+        color: #6b7280;
+        transition: transform 0.2s;
+      }
+
+      .accordion.open .accordion-header::after {
+        content: '-';
+      }
+
+      .accordion-content {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease-out;
+      }
+
+      .accordion.open .accordion-content {
+        max-height: none;
+      }
+
+      .accordion-content-inner {
+        padding: 0 1.5rem 1.5rem;
+      }
     </style>
   </head>
   <body>
@@ -216,9 +267,16 @@
     </div>
 
     <div class="demo-content">
-      <!-- README Documentation -->
-      <div class="readme-container">
-        <div id="readme-content">Loading documentation...</div>
+      <!-- README Documentation in Accordion -->
+      <div class="accordion" id="docs-accordion">
+        <button class="accordion-header" type="button">
+          Documentation
+        </button>
+        <div class="accordion-content">
+          <div class="accordion-content-inner readme-container">
+            <div id="readme-content">Loading documentation...</div>
+          </div>
+        </div>
       </div>
 
       <h2 style="color: #111827; margin-bottom: 1rem; font-size: 1.5rem;">Live Demo</h2>
@@ -233,5 +291,12 @@
 
     <script type="module" src="/src/main.ts"></script>
     <script type="module" src="/src/demo.ts"></script>
+    <script>
+      document.getElementById('docs-accordion').addEventListener('click', function(e) {
+        if (e.target.closest('.accordion-header')) {
+          this.classList.toggle('open');
+        }
+      });
+    </script>
   </body>
 </html>
