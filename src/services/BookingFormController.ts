@@ -1,7 +1,7 @@
 import { computed, ref, watch, type Ref, type ComputedRef, type WatchStopHandle } from 'vue'
 import { useForm, type GenericObject } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
-import { BookingSchema, type BookingFormValues } from '@/schemas/booking.schema'
+import { BookingSchema, stepSchemas, type BookingFormValues, type StepId } from '@/schemas/booking.schema'
 import { MultiStepFormService, type FormStep } from './MultiStepFormService'
 import { FormPersistenceService } from './FormPersistenceService'
 import type { ApiErrorResponse } from '@/types'
@@ -71,6 +71,8 @@ export class BookingFormController {
     // Initialize vee-validate form
     const { values, handleSubmit, setErrors, resetForm, setValues } = useForm({
       validationSchema: toTypedSchema(BookingSchema),
+      // Keep values when fields unmount (important for conditional fields like vatId)
+      keepValuesOnUnmount: true,
       initialValues: {
         name: '',
         email: '',
@@ -227,21 +229,25 @@ export class BookingFormController {
     this.validationError.value = null
     this.setErrors({})
 
-    const fieldsToValidate = step.fields.filter(field => {
-      if (field === 'vatId' && this.values.userType !== 'business') return false
-      if (field === 'breakfastType' && !this.values.wantBreakfast) return false
-      return true
-    })
+    // Get the schema for this step
+    const stepSchema = stepSchemas[step.id as StepId]
+    if (!stepSchema) return true // No schema for this step, allow proceeding
 
-    const result = BookingSchema.safeParse(this.values)
+    const result = stepSchema.safeParse(this.values)
+    
     if (result.success) return true
 
+    // Collect errors, respecting conditional fields
     const errors: Record<string, string> = {}
     for (const issue of result.error.issues) {
       const field = issue.path[0]
-      if (typeof field === 'string' && fieldsToValidate.includes(field) && !errors[field]) {
-        errors[field] = issue.message
-      }
+      if (typeof field !== 'string' || errors[field]) continue
+      
+      // Skip conditional fields that shouldn't be validated
+      if (field === 'vatId' && this.values.userType !== 'business') continue
+      if (field === 'breakfastType' && !this.values.wantBreakfast) continue
+      
+      errors[field] = issue.message
     }
 
     if (Object.keys(errors).length > 0) {
