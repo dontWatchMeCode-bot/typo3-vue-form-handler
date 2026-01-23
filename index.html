@@ -89,6 +89,124 @@
       .demo-info li {
         margin-bottom: 0.5rem;
       }
+
+      /* README markdown styles */
+      .readme-container {
+        background: white;
+        padding: 2rem;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .readme-container h1 {
+        font-size: 1.75rem;
+        color: #111827;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e5e7eb;
+      }
+
+      .readme-container h2 {
+        font-size: 1.375rem;
+        color: #111827;
+        margin-top: 2rem;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.25rem;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .readme-container h3 {
+        font-size: 1.125rem;
+        color: #374151;
+        margin-top: 1.5rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .readme-container p {
+        color: #374151;
+        line-height: 1.7;
+        margin-bottom: 1rem;
+      }
+
+      .readme-container ul, .readme-container ol {
+        margin-left: 1.5rem;
+        margin-bottom: 1rem;
+        color: #374151;
+      }
+
+      .readme-container li {
+        margin-bottom: 0.5rem;
+        line-height: 1.6;
+      }
+
+      .readme-container code {
+        background: #1f2937;
+        color: #fbbf24;
+        padding: 0.2rem 0.4rem;
+        border-radius: 0.25rem;
+        font-family: 'Courier New', monospace;
+        font-size: 0.85rem;
+      }
+
+      .readme-container pre {
+        background: #111827;
+        color: #f9fafb;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        overflow-x: auto;
+        margin: 1rem 0;
+        border: 1px solid #374151;
+      }
+
+      .readme-container pre code {
+        background: transparent;
+        padding: 0;
+        color: #f9fafb;
+      }
+
+      .readme-container table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+      }
+
+      .readme-container th, .readme-container td {
+        border: 1px solid #e5e7eb;
+        padding: 0.75rem;
+        text-align: left;
+      }
+
+      .readme-container th {
+        background: #f9fafb;
+        font-weight: 600;
+        color: #111827;
+      }
+
+      .readme-container td {
+        color: #374151;
+      }
+
+      .readme-container a {
+        color: #3b82f6;
+        text-decoration: none;
+      }
+
+      .readme-container a:hover {
+        text-decoration: underline;
+      }
+
+      .readme-container strong {
+        color: #111827;
+      }
+
+      .readme-container blockquote {
+        border-left: 4px solid #3b82f6;
+        padding-left: 1rem;
+        margin: 1rem 0;
+        color: #6b7280;
+        font-style: italic;
+      }
     </style>
   </head>
   <body>
@@ -98,22 +216,13 @@
     </div>
 
     <div class="demo-content">
-      <div class="demo-info">
-        <h2>Quick Start</h2>
-        <p>Embed this form in your TYPO3 site:</p>
-        <pre><code>&lt;div 
-  data-vue-component="BookingPage" 
-  data-api-endpoint="/api/v1/booking"
-  data-storage-key="hotel_booking_v1"
-&gt;&lt;/div&gt;
-&lt;script type="module" src="/path/to/booking-app.js"&gt;&lt;/script&gt;</code></pre>
-        <p style="margin-top: 1rem;">
-          <a href="./README.md" style="color: #3b82f6; text-decoration: none; font-weight: 500;">
-            View full documentation (README.md) &rarr;
-          </a>
-        </p>
+      <!-- README Documentation -->
+      <div class="readme-container">
+        <div id="readme-content">Loading documentation...</div>
       </div>
 
+      <h2 style="color: #111827; margin-bottom: 1rem; font-size: 1.5rem;">Live Demo</h2>
+      
       <!-- TYPO3-style embedding example -->
       <div 
         data-vue-component="BookingPage" 
@@ -123,5 +232,6 @@
     </div>
 
     <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/demo.ts"></script>
   </body>
 </html>
