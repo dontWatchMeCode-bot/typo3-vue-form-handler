@@ -9,13 +9,15 @@ interface Props {
 
 const props = defineProps<Props>()
 
+// Disable automatic validation - we validate manually on step navigation
 const { value, errorMessage, handleChange } = useField<boolean>(
   toRef(props, 'name'),
   undefined,
   {
     type: 'checkbox',
     checkedValue: true,
-    uncheckedValue: false
+    uncheckedValue: false,
+    validateOnValueUpdate: false
   }
 )
 </script>

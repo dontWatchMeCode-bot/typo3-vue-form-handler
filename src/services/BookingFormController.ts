@@ -73,6 +73,8 @@ export class BookingFormController {
       validationSchema: toTypedSchema(BookingSchema),
       // Keep values when fields unmount (important for conditional fields like vatId)
       keepValuesOnUnmount: true,
+      // Only validate on explicit calls (Next/Submit), not on mount/blur/change
+      validateOnMount: false,
       initialValues: {
         name: '',
         email: '',
@@ -114,7 +116,11 @@ export class BookingFormController {
 
     // Initialize services
     this.stepper = new MultiStepFormService(formSteps)
-    this.persistence = new FormPersistenceService(storageKey, () => values, setValues)
+    this.persistence = new FormPersistenceService(
+      storageKey,
+      () => values,
+      (vals, shouldValidate) => setValues(vals, shouldValidate)
+    )
     this.persistence.setupAutoSync()
 
     // Remap completed steps when suite selection changes to preserve progress

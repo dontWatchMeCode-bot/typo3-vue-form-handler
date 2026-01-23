@@ -17,11 +17,13 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 // Use vee-validate's useField for validation
+// Disable automatic validation - we validate manually on step navigation
 const { value, errorMessage, handleBlur, handleChange } = useField(
   toRef(props, 'name'),
   undefined,
   {
-    syncVModel: true
+    syncVModel: true,
+    validateOnValueUpdate: false
   }
 )
 </script>

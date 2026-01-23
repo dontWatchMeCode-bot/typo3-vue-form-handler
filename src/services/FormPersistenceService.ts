@@ -5,14 +5,14 @@ const DEBOUNCE_MS = 500
 export class FormPersistenceService<T extends Record<string, unknown>> {
   private readonly storageKey: string
   private readonly getValues: () => T
-  private readonly setValues: (values: Partial<T>) => void
+  private readonly setValues: (values: Partial<T>, shouldValidate?: boolean) => void
   private debounceTimer: ReturnType<typeof setTimeout> | null = null
   private stopWatch: WatchStopHandle | null = null
 
   constructor(
     storageKey: string,
     getValues: () => T,
-    setValues: (values: Partial<T>) => void
+    setValues: (values: Partial<T>, shouldValidate?: boolean) => void
   ) {
     this.storageKey = storageKey
     this.getValues = getValues
@@ -39,7 +39,8 @@ export class FormPersistenceService<T extends Record<string, unknown>> {
 
       // Validate parsed data is an object
       if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
-        this.setValues(parsed as Partial<T>)
+        // Don't trigger validation when loading persisted values
+        this.setValues(parsed as Partial<T>, false)
       } else {
         console.warn('[FormPersistence] Invalid stored data, clearing')
         this.clear()
