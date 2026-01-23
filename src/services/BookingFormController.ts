@@ -4,6 +4,7 @@ import { toTypedSchema } from '@vee-validate/zod'
 import { BookingSchema, stepSchemas, type BookingFormValues, type StepId } from '@/schemas/booking.schema'
 import { MultiStepFormService, type FormStep } from './MultiStepFormService'
 import { FormPersistenceService } from './FormPersistenceService'
+import { logger } from './LoggerService'
 import type { ApiErrorResponse } from '@/types'
 
 export interface SelectOption {
@@ -126,7 +127,8 @@ export class BookingFormController {
     // Remap completed steps when suite selection changes to preserve progress
     this.stopWatchers.push(
       watch(this.isSuite, (isNowSuite, wasSuite) => {
-        if (wasSuite === isNowSuite) return
+        // Skip on first call (wasSuite is undefined) or when value hasn't changed
+        if (wasSuite === undefined || wasSuite === isNowSuite) return
 
         const completed = this.stepper.completedSteps.value
         let newCompleted: number[]
@@ -206,6 +208,8 @@ export class BookingFormController {
         apiError.errors.forEach(e => {
           if (e.field && e.message) {
             errors[e.field] = e.message
+          } else {
+            logger.warn('Malformed API error received (missing field or message):', e)
           }
         })
         this.setErrors(errors)

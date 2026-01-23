@@ -17,7 +17,11 @@ export default defineConfig({
       formats: ['es']
     },
     rollupOptions: {
+      external: ['vue'],
       output: {
+        globals: {
+          vue: 'Vue'
+        },
         chunkFileNames: 'chunks/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]'
       }

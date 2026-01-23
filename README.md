@@ -34,14 +34,17 @@ src/
 │   └── index.ts                # TypeScript type definitions
 ├── schemas/
 │   └── booking.schema.ts       # Zod validation schemas
-├── composables/
-│   ├── useFormPersistence.ts   # localStorage persistence hook
-│   └── useMultiStepForm.ts     # Multi-step form logic
+├── services/
+│   ├── BookingFormController.ts # Main form orchestrator
+│   ├── MultiStepFormService.ts  # Multi-step navigation logic
+│   ├── FormPersistenceService.ts # localStorage persistence
+│   └── LoggerService.ts         # Configurable logging
 ├── components/
 │   └── ui/
 │       ├── FormInput.vue       # Text input with validation
 │       ├── FormSelect.vue      # Select dropdown with validation
 │       ├── FormTextarea.vue    # Textarea with validation
+│       ├── FormCheckbox.vue    # Checkbox with validation
 │       ├── TabNavigation.vue   # Multi-step tab navigation
 │       └── StepNavigation.vue  # Previous/Next buttons
 └── pages/
@@ -132,8 +135,9 @@ Use data-attributes to mount components:
 ### Conditional Validation
 
 - **VAT ID**: Required only when `userType === 'business'`
+- **Breakfast Type**: Required only when `wantBreakfast === true`
 - **Dates**: Check-out must be after check-in
-- **Format**: VAT ID must match pattern `DE123456789`
+- **Format**: VAT ID must match pattern `CC123456789` (country code + number)
 
 ### Field Requirements
 
@@ -157,7 +161,11 @@ Use data-attributes to mount components:
   "checkInDate": "2026-02-01",
   "checkOutDate": "2026-02-05",
   "guests": 2,
-  "roomType": "deluxe",
+  "roomType": "suite",
+  "wantBreakfast": true,
+  "breakfastType": "continental",
+  "wantWelcomeDrinks": true,
+  "minibarPreferences": "No alcohol",
   "specialRequests": "Late check-in"
 }
 ```
@@ -188,18 +196,22 @@ Data is automatically saved to `localStorage` with:
 ### Manual Control
 
 ```typescript
-import { useFormPersistence } from '@/composables/useFormPersistence'
+import { FormPersistenceService } from '@/services/FormPersistenceService'
 
-const { clearStorage, loadFromStorage } = useFormPersistence({
-  storageKey: 'my_form_key',
-  values: formValues
-})
+const persistence = new FormPersistenceService(
+  'my_form_key',
+  () => formValues,
+  (vals) => setFormValues(vals)
+)
+
+// Setup auto-sync (load + watch for changes)
+persistence.setupAutoSync()
 
 // Manually clear
-clearStorage()
+persistence.clear()
 
-// Manually load
-const data = loadFromStorage()
+// Clean up on unmount
+persistence.dispose()
 ```
 
 ## Adding New Page Components

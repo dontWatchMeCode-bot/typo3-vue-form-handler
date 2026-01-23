@@ -16,7 +16,6 @@ withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   'next': []
   'previous': []
-  'submit': []
 }>()
 </script>
 
@@ -49,7 +48,6 @@ const emit = defineEmits<{
       type="submit"
       class="btn btn-primary"
       :disabled="isSubmitting"
-      @click="emit('submit')"
     >
       <span v-if="!isSubmitting">Submit Booking</span>
       <span v-else>Submitting...</span>

@@ -42,7 +42,7 @@ onUnmounted(() => ctrl.dispose())
 
       <form @submit.prevent="ctrl.onSubmit" class="form">
         <!-- Step 1: Personal Info -->
-        <fieldset v-show="ctrl.stepper.currentStep.value?.id === 'personal'" class="form__section">
+        <fieldset id="panel-personal" v-show="ctrl.stepper.currentStep.value?.id === 'personal'" class="form__section" role="tabpanel" aria-labelledby="tab-personal">
           <legend class="form__legend">Personal Information</legend>
           <FormInput name="name" label="Full Name *" placeholder="John Doe" />
           <FormInput name="email" label="Email *" type="email" placeholder="john@example.com" />
@@ -52,7 +52,7 @@ onUnmounted(() => ctrl.dispose())
         </fieldset>
 
         <!-- Step 2: Booking Details -->
-        <fieldset v-show="ctrl.stepper.currentStep.value?.id === 'booking'" class="form__section">
+        <fieldset id="panel-booking" v-show="ctrl.stepper.currentStep.value?.id === 'booking'" class="form__section" role="tabpanel" aria-labelledby="tab-booking">
           <legend class="form__legend">Booking Details</legend>
           <div class="form__row">
             <FormInput name="checkInDate" label="Check-in *" type="date" />
@@ -65,7 +65,7 @@ onUnmounted(() => ctrl.dispose())
         </fieldset>
 
         <!-- Step 3: Suite Services (conditional) -->
-        <fieldset v-show="ctrl.stepper.currentStep.value?.id === 'suite'" class="form__section">
+        <fieldset id="panel-suite" v-show="ctrl.stepper.currentStep.value?.id === 'suite'" class="form__section" role="tabpanel" aria-labelledby="tab-suite">
           <legend class="form__legend">Suite Premium Services</legend>
           <div class="service-option">
             <FormCheckbox name="wantBreakfast" label="In-room Breakfast Service" />
@@ -78,7 +78,7 @@ onUnmounted(() => ctrl.dispose())
         </fieldset>
 
         <!-- Step 4: Preferences -->
-        <fieldset v-show="ctrl.stepper.currentStep.value?.id === 'preferences'" class="form__section">
+        <fieldset id="panel-preferences" v-show="ctrl.stepper.currentStep.value?.id === 'preferences'" class="form__section" role="tabpanel" aria-labelledby="tab-preferences">
           <legend class="form__legend">Special Preferences</legend>
           <FormTextarea name="specialRequests" label="Special Requests (Optional)" placeholder="Any special requirements..." :rows="4" />
 

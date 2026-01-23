@@ -7,13 +7,11 @@ interface Props {
   label: string
   placeholder?: string
   rows?: number
-  modelValue?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   placeholder: '',
-  rows: 4,
-  modelValue: ''
+  rows: 4
 })
 
 // Disable automatic validation - we validate manually on step navigation

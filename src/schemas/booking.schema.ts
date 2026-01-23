@@ -49,11 +49,17 @@ function isCheckOutAfterCheckIn(data: { checkInDate?: string; checkOutDate?: str
   return parseLocalDate(data.checkOutDate) > parseLocalDate(data.checkInDate)
 }
 
+/** Checks if breakfast type is provided when breakfast is wanted */
+function isBreakfastTypeProvided(data: { wantBreakfast?: boolean; breakfastType?: string }): boolean {
+  return !data.wantBreakfast || (data.breakfastType?.trim() || '').length > 0
+}
+
 // Error messages for refinements
 const REFINEMENT_MESSAGES = {
   vatIdRequired: { message: 'VAT ID is required for business bookings', path: ['vatId'] as string[] },
   vatIdFormat: { message: 'VAT ID must be in format: DE123456789 (country code + number)', path: ['vatId'] as string[] },
-  checkOutAfterCheckIn: { message: 'Check-out date must be after check-in date', path: ['checkOutDate'] as string[] }
+  checkOutAfterCheckIn: { message: 'Check-out date must be after check-in date', path: ['checkOutDate'] as string[] },
+  breakfastTypeRequired: { message: 'Please select a breakfast type', path: ['breakfastType'] as string[] }
 }
 
 // =============================================================================
@@ -135,6 +141,7 @@ export const SuiteServicesSchema = z.object({
   wantWelcomeDrinks: fields.wantWelcomeDrinks,
   minibarPreferences: fields.minibarPreferences,
 })
+  .refine(isBreakfastTypeProvided, REFINEMENT_MESSAGES.breakfastTypeRequired)
 
 export const PreferencesSchema = z.object({
   specialRequests: fields.specialRequests,
@@ -163,6 +170,7 @@ export const BookingSchema = z.object({
   .refine(isVatIdProvided, REFINEMENT_MESSAGES.vatIdRequired)
   .refine(isVatIdFormatValid, REFINEMENT_MESSAGES.vatIdFormat)
   .refine(isCheckOutAfterCheckIn, REFINEMENT_MESSAGES.checkOutAfterCheckIn)
+  .refine(isBreakfastTypeProvided, REFINEMENT_MESSAGES.breakfastTypeRequired)
 
 // =============================================================================
 // Types

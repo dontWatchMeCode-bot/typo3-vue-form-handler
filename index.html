@@ -196,11 +196,13 @@
             <ul>
               <li><strong>Lazy Loading:</strong> Component code only loads when the element exists on the page</li>
               <li><strong>Form Persistence:</strong> Data is automatically saved to localStorage and restored on refresh</li>
-              <li><strong>Conditional Validation:</strong> VAT ID field appears and becomes required for business bookings</li>
+              <li><strong>Conditional Validation:</strong> VAT ID field appears and becomes required for business bookings; Breakfast type required when breakfast is selected</li>
               <li><strong>Dynamic Form Steps:</strong> Selecting "Suite" room type adds a premium services step with breakfast, welcome drinks, and minibar options</li>
               <li><strong>Backend Integration:</strong> Handles 422 errors from API and maps them to form fields</li>
               <li><strong>API Validation:</strong> Server-side validation errors are displayed inline on form fields</li>
-              <li><strong>VAT ID Validation:</strong> Custom async validation for VAT ID with format and registry checks</li>
+              <li><strong>VAT ID Validation:</strong> Format validation requiring country code + number (e.g., DE123456789)</li>
+              <li><strong>Accessibility:</strong> Full ARIA support with tab panels, keyboard navigation, and screen reader announcements</li>
+              <li><strong>Vue Externalized:</strong> Vue is not bundled, avoiding duplicate instances when host page already includes Vue</li>
             </ul>
 
             <h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">Zod Gotcha: Type Errors Block Refinements</h3>
@@ -223,7 +225,6 @@ guests: z.coerce.number()       // "1" → 1, refinements now run</code></pre>
             <h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">Todos:</h3>
             <ul>
               <li><strong>CSRF Protection:</strong> Add CSRF tokens to API requests</li>
-              <li><strong>Accessibility:</strong> ARIA attributes for screen readers and keyboard navigation</li>
               <li><strong>localStorage Security:</strong> Form data (name, email, phone, VAT ID) is persisted to localStorage without encryption. Consider encrypting sensitive data or using session storage with shorter TTL for production use.</li>
             </ul>
           </div>
