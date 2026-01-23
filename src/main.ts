@@ -1,5 +1,6 @@
 import { createApp, defineAsyncComponent } from 'vue'
 import type { ComponentRegistry, PageComponentProps } from './types'
+import { logger } from './services/LoggerService'
 
 // Component registry for lazy loading
 const componentRegistry: ComponentRegistry = {
@@ -15,17 +16,17 @@ function initializeComponents() {
   const elements = document.querySelectorAll<HTMLElement>('[data-vue-component]')
   
   if (elements.length === 0) {
-    console.log('[BookingApp] No components found to mount')
+    logger.info('No components found to mount')
     return
   }
 
-  console.log(`[BookingApp] Found ${elements.length} component(s) to mount`)
+  logger.info(`Found ${elements.length} component(s) to mount`)
 
   elements.forEach((el) => {
     const componentName = el.dataset.vueComponent
     
     if (!componentName) {
-      console.warn('[BookingApp] Element has no component name', el)
+      logger.warn('Element has no component name', el)
       return
     }
 
@@ -33,7 +34,7 @@ function initializeComponents() {
     const componentLoader = componentRegistry[componentName]
     
     if (!componentLoader) {
-      console.error(`[BookingApp] Component "${componentName}" not found in registry`)
+      logger.error(`Component "${componentName}" not found in registry`)
       return
     }
 
@@ -47,7 +48,7 @@ function initializeComponents() {
       props[key] = el.dataset[key]
     })
 
-    console.log(`[BookingApp] Mounting "${componentName}" with props:`, props)
+    logger.info(`Mounting "${componentName}" with props:`, props)
 
     // Create async component
     const AsyncComponent = defineAsyncComponent(componentLoader)
@@ -56,7 +57,7 @@ function initializeComponents() {
     const app = createApp(AsyncComponent, props)
     app.mount(el)
 
-    console.log(`[BookingApp] Successfully mounted "${componentName}"`)
+    logger.info(`Successfully mounted "${componentName}"`)
   })
 }
 
@@ -70,3 +71,6 @@ if (document.readyState === 'loading') {
 
 // Export for manual initialization if needed
 export { initializeComponents }
+
+// Export logger for external configuration
+export { logger } from './services/LoggerService'

@@ -224,6 +224,7 @@ guests: z.coerce.number()       // "1" → 1, refinements now run</code></pre>
             <ul>
               <li><strong>CSRF Protection:</strong> Add CSRF tokens to API requests</li>
               <li><strong>Accessibility:</strong> ARIA attributes for screen readers and keyboard navigation</li>
+              <li><strong>localStorage Security:</strong> Form data (name, email, phone, VAT ID) is persisted to localStorage without encryption. Consider encrypting sensitive data or using session storage with shorter TTL for production use.</li>
             </ul>
           </div>
         </div>

@@ -26,6 +26,7 @@ const { value, errorMessage, handleChange } = useField<boolean>(
   <div class="form-checkbox-group">
     <label class="checkbox-label">
       <input
+        :id="name"
         type="checkbox"
         :name="name"
         :checked="value"

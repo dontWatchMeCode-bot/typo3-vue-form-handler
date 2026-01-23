@@ -12,12 +12,10 @@ interface Props {
   label: string
   options: Option[]
   placeholder?: string
-  modelValue?: string | number
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  placeholder: 'Select an option...',
-  modelValue: ''
+  placeholder: 'Select an option...'
 })
 
 // Disable automatic validation - we validate manually on step navigation

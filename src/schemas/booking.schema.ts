@@ -1,11 +1,65 @@
 import { z } from 'zod'
 
 // =============================================================================
+// Helpers
+// =============================================================================
+
+/**
+ * Parses a date string (YYYY-MM-DD) into a Date object at midnight local time.
+ * This ensures consistent date comparisons regardless of timezone.
+ */
+function parseLocalDate(dateStr: string): Date {
+  const parts = dateStr.split('-').map(Number)
+  if (parts.length !== 3) return new Date(NaN)
+  const [year, month, day] = parts as [number, number, number]
+  return new Date(year, month - 1, day)
+}
+
+/**
+ * Returns today's date at midnight local time (for date comparisons).
+ */
+function getTodayAtMidnight(): Date {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return today
+}
+
+// =============================================================================
+// Shared Refinement Functions
+// =============================================================================
+
+const VAT_ID_REGEX = /^[A-Z]{2}[0-9A-Z]{2,13}$/
+
+/** Checks if VAT ID is provided for business users */
+function isVatIdProvided(data: { userType: string; vatId?: string }): boolean {
+  return data.userType !== 'business' || (data.vatId?.trim() || '').length > 0
+}
+
+/** Checks if VAT ID format is valid for business users */
+function isVatIdFormatValid(data: { userType: string; vatId?: string }): boolean {
+  if (data.userType !== 'business') return true
+  const vatValue = data.vatId?.trim() || ''
+  if (!vatValue) return true // Empty is handled by isVatIdProvided
+  return VAT_ID_REGEX.test(vatValue)
+}
+
+/** Checks if check-out date is after check-in date */
+function isCheckOutAfterCheckIn(data: { checkInDate?: string; checkOutDate?: string }): boolean {
+  if (!data.checkInDate || !data.checkOutDate) return true
+  return parseLocalDate(data.checkOutDate) > parseLocalDate(data.checkInDate)
+}
+
+// Error messages for refinements
+const REFINEMENT_MESSAGES = {
+  vatIdRequired: { message: 'VAT ID is required for business bookings', path: ['vatId'] as string[] },
+  vatIdFormat: { message: 'VAT ID must be in format: DE123456789 (country code + number)', path: ['vatId'] as string[] },
+  checkOutAfterCheckIn: { message: 'Check-out date must be after check-in date', path: ['checkOutDate'] as string[] }
+}
+
+// =============================================================================
 // Shared Field Definitions
 // =============================================================================
 // Define each field once, reuse across step schemas
-
-const VAT_ID_REGEX = /^[A-Z]{2}[0-9A-Z]{2,13}$/
 
 export const fields = {
   name: z.string()
@@ -27,13 +81,9 @@ export const fields = {
   checkInDate: z.string()
     .min(1, 'Check-in date is required')
     .refine((date) => {
-      const parts = date.split('-').map(Number)
-      if (parts.length !== 3) return false
-      const [year, month, day] = parts as [number, number, number]
-      const checkIn = new Date(year, month - 1, day)
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      return checkIn >= today
+      const checkIn = parseLocalDate(date)
+      if (isNaN(checkIn.getTime())) return false
+      return checkIn >= getTodayAtMidnight()
     }, 'Check-in date must be today or later'),
 
   checkOutDate: z.string()
@@ -68,21 +118,8 @@ export const PersonalInfoSchema = z.object({
   userType: fields.userType,
   vatId: fields.vatId,
 })
-  // VAT ID required for business
-  .refine(
-    (data) => data.userType !== 'business' || (data.vatId?.trim() || '').length > 0,
-    { message: 'VAT ID is required for business bookings', path: ['vatId'] }
-  )
-  // VAT ID format validation
-  .refine(
-    (data) => {
-      if (data.userType !== 'business') return true
-      const vatValue = data.vatId?.trim() || ''
-      if (!vatValue) return true
-      return VAT_ID_REGEX.test(vatValue)
-    },
-    { message: 'VAT ID must be in format: DE123456789 (country code + number)', path: ['vatId'] }
-  )
+  .refine(isVatIdProvided, REFINEMENT_MESSAGES.vatIdRequired)
+  .refine(isVatIdFormatValid, REFINEMENT_MESSAGES.vatIdFormat)
 
 export const BookingDetailsSchema = z.object({
   checkInDate: fields.checkInDate,
@@ -90,14 +127,7 @@ export const BookingDetailsSchema = z.object({
   guests: fields.guests,
   roomType: fields.roomType,
 })
-  // Check-out after check-in
-  .refine(
-    (data) => {
-      if (!data.checkInDate || !data.checkOutDate) return true
-      return new Date(data.checkOutDate) > new Date(data.checkInDate)
-    },
-    { message: 'Check-out date must be after check-in date', path: ['checkOutDate'] }
-  )
+  .refine(isCheckOutAfterCheckIn, REFINEMENT_MESSAGES.checkOutAfterCheckIn)
 
 export const SuiteServicesSchema = z.object({
   wantBreakfast: fields.wantBreakfast,
@@ -130,26 +160,9 @@ export const BookingSchema = z.object({
   minibarPreferences: fields.minibarPreferences,
   specialRequests: fields.specialRequests,
 })
-  .refine(
-    (data) => data.userType !== 'business' || (data.vatId?.trim() || '').length > 0,
-    { message: 'VAT ID is required for business bookings', path: ['vatId'] }
-  )
-  .refine(
-    (data) => {
-      if (data.userType !== 'business') return true
-      const vatValue = data.vatId?.trim() || ''
-      if (!vatValue) return true
-      return VAT_ID_REGEX.test(vatValue)
-    },
-    { message: 'VAT ID must be in format: DE123456789 (country code + number)', path: ['vatId'] }
-  )
-  .refine(
-    (data) => {
-      if (!data.checkInDate || !data.checkOutDate) return true
-      return new Date(data.checkOutDate) > new Date(data.checkInDate)
-    },
-    { message: 'Check-out date must be after check-in date', path: ['checkOutDate'] }
-  )
+  .refine(isVatIdProvided, REFINEMENT_MESSAGES.vatIdRequired)
+  .refine(isVatIdFormatValid, REFINEMENT_MESSAGES.vatIdFormat)
+  .refine(isCheckOutAfterCheckIn, REFINEMENT_MESSAGES.checkOutAfterCheckIn)
 
 // =============================================================================
 // Types

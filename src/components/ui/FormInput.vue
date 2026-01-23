@@ -7,13 +7,11 @@ interface Props {
   label: string
   type?: string
   placeholder?: string
-  modelValue?: string | number
 }
 
 const props = withDefaults(defineProps<Props>(), {
   type: 'text',
-  placeholder: '',
-  modelValue: ''
+  placeholder: ''
 })
 
 // Use vee-validate's useField for validation

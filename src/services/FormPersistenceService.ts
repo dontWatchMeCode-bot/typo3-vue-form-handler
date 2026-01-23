@@ -1,4 +1,5 @@
-import { watch, onMounted, type WatchStopHandle } from 'vue'
+import { watch, type WatchStopHandle } from 'vue'
+import { logger } from './LoggerService'
 
 const DEBOUNCE_MS = 500
 
@@ -25,7 +26,7 @@ export class FormPersistenceService<T extends Record<string, unknown>> {
       try {
         localStorage.setItem(this.storageKey, JSON.stringify(this.getValues()))
       } catch (e) {
-        console.error('[FormPersistence] Save failed:', e)
+        logger.error('Save failed:', e)
       }
     }, DEBOUNCE_MS)
   }
@@ -42,11 +43,11 @@ export class FormPersistenceService<T extends Record<string, unknown>> {
         // Don't trigger validation when loading persisted values
         this.setValues(parsed as Partial<T>, false)
       } else {
-        console.warn('[FormPersistence] Invalid stored data, clearing')
+        logger.warn('Invalid stored data, clearing')
         this.clear()
       }
     } catch (e) {
-      console.error('[FormPersistence] Load failed:', e)
+      logger.error('Load failed:', e)
       this.clear() // Clear corrupted data
     }
   }
@@ -55,10 +56,12 @@ export class FormPersistenceService<T extends Record<string, unknown>> {
     localStorage.removeItem(this.storageKey)
   }
 
-  /** Sets up auto-save on changes and auto-load on mount */
+  /** Sets up auto-save on changes and loads persisted data immediately */
   setupAutoSync(): void {
+    // Load persisted data immediately (called during component setup)
+    this.load()
+    // Set up watcher for auto-save on changes
     this.stopWatch = watch(this.getValues, () => this.save(), { deep: true })
-    onMounted(() => this.load())
   }
 
   /** Clean up watchers and timers */

@@ -229,7 +229,11 @@ export class BookingFormController {
   }
 
   validateCurrentStep(): boolean {
-    const step = this.stepper.currentStep.value
+    return this.validateStep(this.stepper.currentIndex.value)
+  }
+
+  private validateStep(stepIndex: number): boolean {
+    const step = this.stepper.allSteps.value[stepIndex]
     if (!step) return false
 
     this.validationError.value = null
@@ -264,6 +268,18 @@ export class BookingFormController {
     return true
   }
 
+  /** Validates all steps from startIndex up to (but not including) endIndex */
+  private validateStepsRange(startIndex: number, endIndex: number): boolean {
+    for (let i = startIndex; i < endIndex; i++) {
+      if (!this.validateStep(i)) {
+        // Navigate to the failing step
+        this.stepper.goTo(i)
+        return false
+      }
+    }
+    return true
+  }
+
   handleNext(): void {
     if (this.validateCurrentStep()) {
       this.validationError.value = null
@@ -277,11 +293,21 @@ export class BookingFormController {
   }
 
   handleTabClick(index: number): void {
-    if (index < this.stepper.currentIndex.value) {
+    const currentIndex = this.stepper.currentIndex.value
+
+    if (index < currentIndex) {
+      // Going backwards - invalidate steps from target onwards
       this.stepper.invalidateFrom(index)
       this.stepper.goTo(index)
-    } else if (index > this.stepper.currentIndex.value && this.validateCurrentStep()) {
-      this.stepper.markCompleted(this.stepper.currentIndex.value)
+    } else if (index > currentIndex) {
+      // Going forwards - validate all steps from current up to target
+      if (!this.validateStepsRange(currentIndex, index)) {
+        return // Stop at the first invalid step
+      }
+      // Mark all validated steps as completed
+      for (let i = currentIndex; i < index; i++) {
+        this.stepper.markCompleted(i)
+      }
       this.stepper.goTo(index)
     }
   }
