@@ -203,6 +203,23 @@
               <li><strong>VAT ID Validation:</strong> Custom async validation for VAT ID with format and registry checks</li>
             </ul>
 
+            <h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">Zod Gotcha: Type Errors Block Refinements</h3>
+            <p>When using Zod's <code>.refine()</code> or <code>.superRefine()</code> for cross-field validation, be aware that <strong>type errors in any field will prevent refinements from running</strong>. This is especially problematic in multi-step forms.</p>
+            <p><strong>Example:</strong> If <code>guests</code> expects a number but receives a string (common with HTML inputs), your VAT ID conditional validation won't run:</p>
+            <pre><code>// This refinement WON'T RUN if guests is "1" instead of 1
+z.object({
+  guests: z.number(),           // Type error: "1" is not a number
+  userType: z.enum(['private', 'business']),
+  vatId: z.string()
+}).refine(
+  (data) => data.userType !== 'business' || data.vatId.length > 0,
+  { message: 'VAT ID required for business', path: ['vatId'] }
+)
+
+// Solution: Use z.coerce.number() for form inputs
+guests: z.coerce.number()       // "1" → 1, refinements now run</code></pre>
+            <p><strong>Best practice for multi-step forms:</strong> Use per-step schemas that only validate fields in that step, avoiding type errors from fields in other steps.</p>
+
             <h3 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">Todos:</h3>
             <ul>
               <li><strong>CSRF Protection:</strong> Add CSRF tokens to API requests</li>
