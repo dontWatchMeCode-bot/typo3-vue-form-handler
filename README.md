@@ -1,21 +1,23 @@
-# Hotel Booking Form - Modular Vue 3 System
+# Hotel Booking Form Example
 
-A production-ready, modular booking form system built with Vue 3, TypeScript, Vite, and designed for seamless TYPO3 integration.
+A prototype booking form built with Vue 3, TypeScript, and Vite, demonstrating modular forms and TYPO3 integration.
+
+Requires a backend. See [Known Limitations](#known-limitations) before using it with real booking data.
 
 ## Features
 
 - **Multi-Step Form**: 3-4 step booking process with tab navigation (dynamic based on room selection)
-- **Dynamic Step Injection**: Suite Services step appears when "Suite" room type is selected
+- **Suite Services**: Additional step when "Suite" room type is selected
 - **Progress Tracking**: Visual indicators for completed, active, and upcoming steps
 - **Conditional Logic**: VAT field for business users, breakfast options, and premium services
-- **Modular Architecture**: Page-based components with lazy loading
-- **Type-Safe**: Full TypeScript support with strict mode
+- **Page Components**: Lazy-loaded from a component registry
+- **TypeScript**: Strict mode enabled
 - **Form Validation**: Zod schemas with conditional validation logic
 - **Form Management**: Vee-Validate 4 integration with `useForm` and `useField`
 - **Persistence**: Automatic localStorage sync across all steps
 - **API Integration**: Backend error mapping (422 Unprocessable Entity)
-- **Responsive UI**: Clean, accessible form components with mobile-optimized tabs
-- **TYPO3 Ready**: Data-attribute based embedding system
+- **Responsive Layout**: Tabs stack vertically on small screens
+- **Embedding**: Mount components using data attributes
 
 ## Tech Stack
 
@@ -23,7 +25,7 @@ A production-ready, modular booking form system built with Vue 3, TypeScript, Vi
 - **Build Tool**: Vite 7
 - **Language**: TypeScript (Strict Mode)
 - **Validation**: Zod + Vee-Validate 4 + @vee-validate/zod
-- **Styling**: Scoped CSS with modern design system
+- **Styling**: Scoped CSS
 
 ## Project Structure
 
@@ -67,7 +69,7 @@ npm run dev
 
 Visit `http://localhost:5173` to see the demo.
 
-### Build for Production
+### Build
 
 ```bash
 npm run build
@@ -80,13 +82,16 @@ The build outputs to `dist/` with:
 
 ## TYPO3 Integration
 
-### 1. Include the Script
+### 1. Include the Script and Styles
 
-Add the built script to your TYPO3 template:
+Add the built script and stylesheet to your TYPO3 template:
 
 ```html
+<link rel="stylesheet" href="/path/to/assets/GENERATED_STYLESHEET.css" />
 <script type="module" src="/path/to/booking-app.js"></script>
 ```
+
+Replace `GENERATED_STYLESHEET.css` with the CSS filename emitted in `dist/assets/`. The host page must also resolve the bundle's `vue` module import; see [Build Configuration](#build-configuration).
 
 ### 2. Embed Components
 
@@ -117,16 +122,11 @@ Use data-attributes to mount components:
 - **Step 3 (Suite Services)**: *Only appears when "Suite" is selected* - In-room breakfast, welcome drinks, minibar preferences
 - **Step 4 (Preferences)**: Special requests + summary review
 
-**Validation Enforcement:**
-- Users **cannot proceed** to the next step unless all required fields in the current step are valid
-- A warning message appears if validation fails
-- The form automatically scrolls to the first error field
-- Users can freely navigate back to previous steps
-- Clicking on completed step tabs is allowed without re-validation
+Selecting Next validates the current step and shows a warning if it fails. Going back does not validate, but clears completion marks for the steps after the destination.
 
 ### Tab Navigation
 
-- **Upcoming steps**: Grayed out, cannot click until current step is valid
+- **Upcoming steps**: Grayed out and not clickable; use Next to advance
 - **Active step**: Highlighted in blue with colored underline
 - **Completed steps**: Marked with green checkmark, clickable to review
 
@@ -137,24 +137,24 @@ Use data-attributes to mount components:
 - **VAT ID**: Required only when `userType === 'business'`
 - **Breakfast Type**: Required only when `wantBreakfast === true`
 - **Dates**: Check-out must be after check-in
-- **Format**: VAT ID must match pattern `CC123456789` (country code + number)
+- **VAT ID format**: Two uppercase letters followed by 2–13 uppercase letters or digits; this does not verify a registered VAT ID
 
 ### Field Requirements
 
 - **Name**: 3-100 characters
 - **Email**: Valid email format
-- **Phone**: Min 10 digits, international format supported
-- **Guests**: 1-20 guests
+- **Phone**: At least 10 characters; allows digits, spaces, parentheses, hyphens, and a leading `+`
+- **Guests**: Numeric value from 1 to 20; fractions are not currently rejected
 - **Dates**: Check-in must be today or later
 
-### Zod Gotcha: Type Errors Block Refinements
+### Cross-field Validation
 
-When using Zod's `.refine()` or `.superRefine()` for cross-field validation, be aware that **type errors in any field will prevent refinements from running**. This is especially problematic in multi-step forms.
+In Zod 3, type errors can prevent `.refine()` and `.superRefine()` checks from running. Per-step schemas keep unrelated fields from blocking a step's cross-field checks.
 
 **Example:** If `guests` expects a number but receives a string (common with HTML inputs), your VAT ID conditional validation won't run:
 
 ```typescript
-// This refinement WON'T RUN if guests is "1" instead of 1
+// This refinement won't run if guests is "1" instead of 1
 z.object({
   guests: z.number(),           // Type error: "1" is not a number
   userType: z.enum(['private', 'business']),
@@ -164,11 +164,11 @@ z.object({
   { message: 'VAT ID required for business', path: ['vatId'] }
 )
 
-// Solution: Use z.coerce.number() for form inputs
+// Coerce numeric strings from form inputs
 guests: z.coerce.number()       // "1" → 1, refinements now run
 ```
 
-**Best practice for multi-step forms:** Use per-step schemas that only validate fields in that step, avoiding type errors from fields in other steps.
+The form uses per-step schemas for navigation and the complete schema for submission.
 
 ## API Integration
 
@@ -214,7 +214,7 @@ The form automatically maps these errors to the respective fields.
 Data is automatically saved to `localStorage` with:
 - **Debouncing**: 500ms delay to reduce writes
 - **Auto-restore**: Loads data on component mount
-- **Clear on submit**: Removes storage after successful submission
+- **Clear on submit**: Removes storage after successful submission, but a pending autosave can write it again
 
 ### Manual Control
 
@@ -271,18 +271,19 @@ const componentRegistry: ComponentRegistry = {
 
 ## Accessibility
 
-The form includes full ARIA support:
+The form includes:
 
-- **Tab Panels**: Proper `role="tablist"`, `role="tab"`, and `role="tabpanel"` structure
+- **Tab Panels**: `tablist`, `tab`, and `tabpanel` roles
 - **Keyboard Navigation**: Arrow keys to move between tabs, Enter/Space to activate
-- **Screen Reader Announcements**: Step completion status announced
-- **Focus Management**: Logical focus order throughout the form
+- **Step Status**: Visually hidden text identifying completed and current steps
+
+Accessibility work remains: associate field errors with inputs, announce alerts, focus invalid fields, and make IDs unique when embedding multiple forms.
 
 ## Build Configuration
 
 ### Vue Externalized
 
-Vue is **not bundled** with the library to avoid duplicate Vue instances when the host page already includes Vue. The TYPO3 site must provide Vue 3 globally or as a separate module.
+Vue is not bundled. The ES module output imports `vue`, so the host must resolve that import, for example through an import map or a bundler. A global `Vue` variable alone does not resolve it.
 
 If you need a self-contained bundle with Vue included, modify `vite.config.ts`:
 
@@ -295,29 +296,23 @@ rollupOptions: {
 
 ## Security Considerations
 
-### Todos
-
-- **CSRF Protection**: Add CSRF tokens to API requests for production use
+- Add CSRF protection appropriate to the backend's authentication model.
+- Validate all submitted data on the server; client-side checks are not a security boundary.
 
 ### localStorage Security
 
-Form data (name, email, phone, VAT ID) is persisted to localStorage **without encryption**. For production use, consider:
+The form stores name, email, phone, and VAT ID in `localStorage` without encryption or expiry. Scripts on the same origin can read it.
 
-- Encrypting sensitive data before storage
-- Using session storage with shorter TTL
-- Implementing a server-side session approach for sensitive data
+Before collecting real personal data, decide whether browser persistence is needed and define retention and deletion behavior.
 
-## Browser Support
+## Known Limitations
 
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-- Modern browsers with ES2020 support
+- Suite-only values remain when switching room types and can block submission through a hidden breakfast field.
+- Date parsing can normalize invalid calendar dates instead of rejecting them.
+- Phone validation checks characters and length, not the number of digits.
+- Restored storage values are checked only for an object shape, not against the form schema.
+- No automated tests or verified browser compatibility matrix are included.
 
 ## License
 
 MIT
-
-## Author
-
-Built for TYPO3-based hotel booking systems.
